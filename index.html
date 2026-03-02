@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الجدولة الإلكتروني - OFPPT</title>
+    <style>
+        :root { 
+            --ofppt-main: #004a77; 
+            --ofppt-dark: #003354;
+            --gradient-bg: linear-gradient(180deg, #005a91 0%, #003354 100%);
+            --white: #ffffff; 
+            --text-dark: #333;
+            --sidebar-bg: #dfe6e9;
+            --session-bg: #c1f0c1;
+            --border-color: #777;
+        }
+        
+        [data-theme="dark"] {
+            --ofppt-bg: #121212;
+            --white: #1e1e1e;
+            --text-dark: #ffffff;
+            --sidebar-bg: #252525;
+            --session-bg: #1b4d1b;
+            --border-color: #444;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background-color: var(--ofppt-bg, #e6ecef); color: var(--text-dark); transition: 0.3s; font-size: 16px; overflow-x: hidden; }
+        
+        /* Header */
+        .header { background: var(--ofppt-main); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #f9b233; position: sticky; top: 0; z-index: 1000; }
+        .logo-box img { border-radius: 50%; background: white; padding: 2px; object-fit: contain; }
+
+        .main-container { display: flex; flex-direction: row; min-height: calc(100vh - 75px); width: 100%; }
+        
+        /* Sidebar */
+        .sidebar { width: 220px; background: var(--sidebar-bg); border-left: 2px solid var(--border-color); flex-shrink: 0; }
+        .sidebar-title { background: var(--ofppt-main); color: white; padding: 15px; font-weight: bold; text-align: center; font-size: 18px; }
+        .group-item { position: relative; padding: 15px 40px 15px 15px; border-bottom: 1px solid var(--border-color); cursor: pointer; font-weight: bold; font-size: 17px; color: var(--text-dark); transition: 0.2s; }
+        .group-item:hover { background: rgba(0,0,0,0.05); }
+        .group-item.active { background: var(--white); border-right: 6px solid #f9b233; color: var(--ofppt-main); }
+
+        .del-group-btn { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); background: #ff4747; color: white; border: none; border-radius: 4px; width: 25px; height: 25px; cursor: pointer; display: none; align-items: center; justify-content: center; }
+        .is-admin .del-group-btn { display: flex; }
+
+        /* Content & Table Area */
+        .content { flex: 1; padding: 20px 40px 20px 20px; overflow-x: auto; }
+        .table-wrapper { 
+            background: var(--white); 
+            border: 2px solid var(--ofppt-main); 
+            border-radius: 8px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2); 
+            width: fit-content;
+            margin-right: 10px; /* دفع الجدول لليمين */
+        }
+
+        table { border-collapse: collapse; min-width: 1100px; table-layout: fixed; }
+        th, td { border: 1px solid var(--border-color); text-align: center; vertical-align: middle; height: 90px; padding: 5px; color: var(--text-dark); }
+        th { background: var(--ofppt-main); color: white; font-size: 16px; font-weight: bold; height: 50px; }
+        .day-cell { background: var(--ofppt-main); color: white; width: 100px; font-weight: bold; font-size: 17px; }
+
+        /* الحصص */
+        .session-box { background: var(--session-bg); border: 1px solid #28a745; border-radius: 6px; height: 95%; display: flex; flex-direction: column; justify-content: center; position: relative; color: #155724; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        [data-theme="dark"] .session-box { color: #f0f0f0; border-color: #4ade80; }
+        .session-info { font-weight: 800; font-size: 15px; line-height: 1.2; margin-bottom: 2px; }
+        .session-sub { font-size: 13px; opacity: 0.9; font-weight: 600; }
+        
+        .btn-action { background: #f9b233; color: #000; border: none; padding: 8px 18px; border-radius: 20px; cursor: pointer; font-weight: bold; margin-left: 10px; font-size: 14px; transition: 0.3s; }
+        .btn-action:hover { background: #e09e2a; transform: translateY(-2px); }
+
+        /* واجهة الدخول */
+        #auth-overlay { position: fixed; inset: 0; background: var(--gradient-bg); display: flex; align-items: center; justify-content: center; z-index: 10000; flex-direction: column; }
+        .login-logo-container { background: white; border-radius: 50%; padding: 15px; width: 130px; height: 130px; margin-bottom: 25px; box-shadow: 0 8px 25px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; }
+        .login-card { text-align: center; width: 90%; max-width: 380px; }
+        .login-card h2 { color: white; font-size: 26px; margin-bottom: 30px; font-weight: bold; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .login-card input { width: 100%; padding: 15px; margin: 10px 0; border: none; border-radius: 8px; font-size: 18px; text-align: center; box-sizing: border-box; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .login-card button { width: 100%; padding: 15px; background: #f9b233; color: #000; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 20px; margin-top: 15px; transition: 0.3s; }
+        .login-card button:hover { background: #fff; transform: scale(1.02); }
+
+        /* ================= إعدادات الطباعة الاحترافية ================= */
+        @media print {
+            @page { size: landscape; margin: 1cm; }
+            body { background: white !important; }
+            .header, .sidebar, .admin-panel, .btn-action, .btn-del, .del-group-btn, #exit-fs { display: none !important; }
+            .main-container { display: block !important; }
+            .content { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
+            .table-wrapper { 
+                border: none !important; 
+                box-shadow: none !important; 
+                margin: 0 !important; 
+                width: 100% !important; 
+                transform: scale(0.9); /* تصغير خفيف ليناسب A4 */
+                transform-origin: top center;
+            }
+            table { width: 100% !important; min-width: 100% !important; border: 2px solid #000 !important; }
+            th, td { border: 1px solid #000 !important; color: black !important; height: 70px !important; }
+            th, .day-cell { background: #004a77 !important; color: white !important; -webkit-print-color-adjust: exact; }
+            .session-box { background: #e2fce2 !important; border: 1px solid #000 !important; -webkit-print-color-adjust: exact; }
+        }
+
+        /* Full Screen UI */
+        #exit-fs { position: fixed; bottom: 20px; left: 20px; background: #ff4747; color: white; border: none; padding: 12px 25px; border-radius: 50px; cursor: pointer; display: none; z-index: 9999; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        body.full-screen-mode .sidebar, body.full-screen-mode .header, body.full-screen-mode .admin-panel { display: none !important; }
+        
+        /* لوحة التحكم للأدمن */
+        .admin-panel { background: var(--white); border: 2px dashed var(--ofppt-main); padding: 20px; margin-bottom: 20px; border-radius: 10px; display: none; }
+        .btn-del { position: absolute; top: 3px; left: 3px; background: #ff4747; color: white; border: none; font-size: 11px; cursor: pointer; border-radius: 50%; width: 22px; height: 22px; display: none; align-items: center; justify-content: center; }
+        .is-admin .btn-del { display: flex; }
+    </style>
+</head>
+<body>
+
+    <button id="exit-fs" onclick="toggleFullScreen()">✖ الخروج من وضع العرض</button>
+
+    <div id="auth-overlay">
+        <div class="login-logo-container">
+            <img src="logo.png" width="200" alt="Logo">
+        </div>
+        <div class="login-card">
+            <h2>AUTHENTIFICATION</h2>
+            <input type="text" id="user-login" placeholder="Nom d'utilisateur">
+            <input type="password" id="user-pass" placeholder="Mot de passe">
+            <button onclick="handleLogin()">SE CONNECTER</button>
+        </div>
+    </div>
+
+    <div id="app-content" style="display:none;">
+        <div class="header">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div class="logo-box"><img src="logo.png" width="40" alt="Logo"></div>
+                <span style="font-weight:bold; font-size: 20px; letter-spacing: 1px;">EFP - OFPPT</span>
+            </div>
+            <div style="display:flex; align-items:center;">
+                <button class="btn-action" onclick="window.print()">🖨️ طباعة الجدول</button>
+                <button class="btn-action" onclick="toggleFullScreen()">📺 وضع العرض</button>
+                <button class="btn-action" id="themeBtn" onclick="toggleTheme()">🌙 ليلي</button>
+                <button onclick="location.reload()" style="background:rgba(255,255,255,0.1); color:white; border:1px solid white; padding:6px 15px; cursor:pointer; font-size:14px; border-radius:6px; margin-right:15px;">خروج</button>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <aside class="sidebar" id="group-list"></aside>
+            <main class="content">
+                <div id="admin-box" class="admin-panel">
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+                        <div style="border-left:1px solid #ddd; padding-left:20px;">
+                            <h4 style="margin:0 0 10px 0; color:var(--ofppt-main);">+ إضافة مجموعة جديدة</h4>
+                            <input type="text" id="new-group-id" placeholder="اسم المجموعة (مثلاً: DD101)">
+                            <button onclick="addGroup()" style="background:#28a745; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer; font-weight:bold;">إضافة</button>
+                        </div>
+                        <div>
+                            <h4 style="margin:0 0 10px 0; color:var(--ofppt-main);">+ إضافة حصة للجدول</h4>
+                            اليوم: <select id="f-day"><option>الاثنين</option><option>الثلاثاء</option><option>الأربعاء</option><option>الخميس</option><option>الجمعة</option><option>السبت</option></select>
+                            من: <select id="f-start"></select> إلى: <select id="f-end"></select> <br><br>
+                            <input type="text" id="f-subject" placeholder="المادة" style="width:30%;">
+                            <input type="text" id="f-teacher" placeholder="الأستاذ" style="width:30%;">
+                            <input type="text" id="f-room" placeholder="القاعة" style="width:20%;">
+                            <button onclick="saveData()" style="background:var(--ofppt-main); color:white; border:none; padding:10px 30px; border-radius:6px; cursor:pointer; font-weight:bold;">حفظ في القاعدة</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead><tr id="time-header"><th style="width:100px;">Jour \ Heure</th></tr></thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+            </main>
+        </div>
+    </div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue, remove, push } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-database.js";
+
+    // إعدادات Firebase
+    const firebaseConfig = {
+        apiKey: "AIzaSyALs8uDO9GHlMYjuBt_z34tKjqJz3h6qVc",
+        authDomain: "ofppt-timetable.firebaseapp.com",
+        databaseURL: "https://ofppt-timetable-default-rtdb.firebaseio.com",
+        projectId: "ofppt-timetable",
+        storageBucket: "ofppt-timetable.firebasestorage.app",
+        messagingSenderId: "274604657212",
+        appId: "1:274604657212:web:423d691965ddfea0211139"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const hours = ["08:30", "09:30", "10:30", "11:30", "12:30", "13:30", "14:30", "15:30", "16:30", "17:30", "18:30"];
+    const days = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    let currentGroup = "";
+    let isAdmin = false;
+
+    // بناء ترويسة الوقت والساعات
+    const hRow = document.getElementById('time-header');
+    const fStart = document.getElementById('f-start');
+    const fEnd = document.getElementById('f-end');
+    for(let i=0; i<10; i++) {
+        hRow.innerHTML += `<th>${hours[i]} - ${hours[i+1]}</th>`;
+        fStart.innerHTML += `<option value="${i}">${hours[i]}</option>`;
+        fEnd.innerHTML += `<option value="${i+1}">${hours[i+1]}</option>`;
+    }
+
+    // وظائف الواجهة
+    window.toggleFullScreen = () => {
+        const body = document.body;
+        const exitBtn = document.getElementById('exit-fs');
+        body.classList.toggle('full-screen-mode');
+        exitBtn.style.display = body.classList.contains('full-screen-mode') ? "block" : "none";
+        if (body.classList.contains('full-screen-mode')) {
+            document.documentElement.requestFullscreen().catch(e => console.log(e));
+        } else {
+            if (document.fullscreenElement) document.exitFullscreen();
+        }
+    };
+
+    window.toggleTheme = () => {
+        const body = document.body;
+        const btn = document.getElementById('themeBtn');
+        const isDark = body.getAttribute('data-theme') === 'dark';
+        body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        btn.innerHTML = isDark ? "🌙 ليلي" : "☀️ نهاري";
+        localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    };
+
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.body.setAttribute('data-theme', savedTheme);
+
+    // تسجيل الدخول
+    window.handleLogin = () => {
+        const user = document.getElementById('user-login').value;
+        const pass = document.getElementById('user-pass').value;
+        if(user === "admin" && pass === "istamh@50.50") {
+            isAdmin = true;
+            document.getElementById('admin-box').style.display = "block";
+            document.body.classList.add('is-admin');
+        } else if(user === "user" && pass === "12345") {
+            isAdmin = false;
+        } else { return alert("اسم المستخدم أو كلمة المرور خاطئة!"); }
+        
+        document.getElementById('auth-overlay').style.display = "none";
+        document.getElementById('app-content').style.display = "block";
+        loadGroups();
+    };
+
+    // جلب المجموعات
+    function loadGroups() {
+        onValue(ref(db, 'groups'), (snap) => {
+            const groups = snap.val() || {};
+            const gList = document.getElementById('group-list');
+            gList.innerHTML = `<div class="sidebar-title">المجموعات :</div>`;
+            Object.keys(groups).forEach(id => {
+                const gName = groups[id];
+                const div = document.createElement('div');
+                div.className = `group-item ${currentGroup === gName ? 'active' : ''}`;
+                div.innerHTML = `${gName} <button class="del-group-btn" onclick="deleteGroup(event, '${id}', '${gName}')">X</button>`;
+                div.onclick = () => selectGroup(gName, div);
+                gList.appendChild(div);
+            });
+        });
+    }
+
+    window.addGroup = () => {
+        const gName = document.getElementById('new-group-id').value.trim();
+        if(gName) push(ref(db, 'groups'), gName).then(() => document.getElementById('new-group-id').value = "");
+    };
+
+    window.deleteGroup = (e, id, gName) => {
+        e.stopPropagation();
+        if(confirm(`هل أنت متأكد من حذف مجموعة "${gName}" وكل بياناتها؟`)) {
+            remove(ref(db, `groups/${id}`));
+            remove(ref(ref(db, `timetable/${gName}`)));
+            if(currentGroup === gName) { currentGroup = ""; document.getElementById('table-body').innerHTML = ""; }
+        }
+    };
+
+    window.selectGroup = (g, el) => {
+        document.querySelectorAll('.group-item').forEach(i => i.classList.remove('active'));
+        if(el) el.classList.add('active');
+        currentGroup = g;
+        sync();
+    };
+
+    // حفظ حصة
+    window.saveData = () => {
+        const d = document.getElementById('f-day').value;
+        const s = parseInt(fStart.value), e = parseInt(fEnd.value);
+        const subject = document.getElementById('f-subject').value;
+        const teacher = document.getElementById('f-teacher').value;
+        const room = document.getElementById('f-room').value;
+        if(!currentGroup || !subject || e <= s) return alert("المرجو التأكد من ملء المادة واختيار الوقت الصحيح!");
+        
+        set(ref(db, `timetable/${currentGroup}/${d}/${s}`), { subject, teacher, room, span: (e - s) })
+            .then(() => {
+                document.getElementById('f-subject').value = ""; 
+                document.getElementById('f-teacher').value = ""; 
+                document.getElementById('f-room').value = "";
+            });
+    };
+
+    window.deleteItem = (day, id) => { if(confirm("حذف هذه الحصة؟")) remove(ref(db, `timetable/${currentGroup}/${day}/${id}`)); };
+
+    // تحديث الجدول الحي
+    function sync() {
+        if(!currentGroup) return;
+        onValue(ref(db, `timetable/${currentGroup}`), (snap) => {
+            const data = snap.val() || {};
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = "";
+            days.forEach(day => {
+                let row = `<tr><td class="day-cell">${day}</td>`;
+                const dayData = data[day] || {};
+                for (let i = 0; i < 10; i++) {
+                    if (dayData[i]) {
+                        const sess = dayData[i];
+                        row += `<td colspan="${sess.span}"><div class="session-box">
+                                <button class="btn-del" onclick="deleteItem('${day}', ${i})">X</button>
+                                <div class="session-info">${sess.subject}</div>
+                                <div class="session-sub">${sess.teacher}</div>
+                                <div class="session-sub">${sess.room}</div>
+                            </div></td>`;
+                        i += (sess.span - 1);
+                    } else { row += `<td></td>`; }
+                }
+                tbody.innerHTML += row + "</tr>";
+            });
+        });
+    }
+</script>
+</body>
+</html>
